@@ -284,13 +284,72 @@ async function judge(times: number[], z: number, x: number, y: number): Promise<
   for (let p = 0; p < count; p++) if (wet[p] > 1e-6) trust[p] = 1 - smooth(repeated[p] / wet[p], 0.15, 0.28);
   return trust;
 }
-/** The same for the part of the tile that a deeper tile shows: patterns are judged at zoom 6 or less. */
+/**
+ * Whether the radars around a place are heard at all, 0 to 1, for the whole world on one picture.
+ *
+ * A country's radars can stop arriving while the coverage picture still promises them, and that
+ * looks the same as dry weather. Working radars nearly always pick up something somewhere, so where
+ * none did within reach in two hours, they are not believed.
+ */
+const HEARD_SIZE = 1024;
+let heard: { newest: number; map: Promise<Float32Array> } | null = null;
+function heardMap(): Promise<Float32Array> {
+  const times = [...frames.keys()].sort((a, b) => b - a).filter((_, n) => n % 4 === 0);
+  if (heard?.newest !== times[0]) {
+    const map = listen(times);
+    heard = { newest: times[0], map };
+    map.catch(() => (heard = null));
+  }
+  return heard!.map;
+}
+async function listen(times: number[]): Promise<Float32Array> {
+  const w = HEARD_SIZE;
+  const half = w / 2;
+  const echo = new Uint8Array(w * w);
+  await Promise.all(
+    times.flatMap((time) =>
+      [0, 1, 2, 3].map(async (n) => {
+        const [tx, ty] = [n & 1, n >> 1];
+        const { data } = await pixels(pictureUrl({ kind: 'radar', time }, 1, tx, ty));
+        for (let row = 0; row < half; row++) for (let col = 0; col < half; col++) if (data[(row * half + col) * 4 + 3] >= 20) echo[(ty * half + row) * w + tx * half + col] = 1;
+      })
+    )
+  );
+  const map = new Float32Array(w * w);
+  for (let y = 0; y < w; y++) {
+    const km = 40_075 / w / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / w));
+    const reach = Math.min(40, Math.ceil(180 / km));
+    for (let x = 0; x < w; x++) {
+      if (!echo[y * w + x]) continue;
+      for (let dy = Math.max(-reach, -y); dy <= reach && y + dy < w; dy++) {
+        for (let dx = -reach; dx <= reach; dx++) {
+          const p = (y + dy) * w + ((x + dx + w) % w);
+          if (map[p] < 1) map[p] = Math.max(map[p], 1 - smooth(Math.hypot(dx, dy) * km, 110, 180));
+        }
+      }
+    }
+  }
+  return map;
+}
+
+/** How far to believe the radars at a pixel of a tile. Patterns are judged at zoom 6 or less. */
 async function trustAt(z: number, x: number, y: number): Promise<(col: number, row: number) => number> {
   const up = Math.max(0, z - 6);
-  const trust = await trustTile(z - up, x >> up, y >> up);
+  // Without the world picture the radars are taken at their word.
+  const [trust, heardAt] = await Promise.all([trustTile(z - up, x >> up, y >> up), heardMap().catch(() => null)]);
   const part = TRUST_SIZE >> up;
   const [x0, y0] = [(x & (2 ** up - 1)) * part, (y & (2 ** up - 1)) * part];
-  return (col, row) => trust[(y0 + (row >> up)) * TRUST_SIZE + x0 + (col >> up)];
+  const step = HEARD_SIZE / 2 ** z / TRUST_SIZE;
+  const near = (col: number, row: number) => {
+    if (!heardAt) return 1;
+    const px = Math.max(0, Math.min(HEARD_SIZE - 1.001, x * TRUST_SIZE * step + (col + 0.5) * step - 0.5));
+    const py = Math.max(0, Math.min(HEARD_SIZE - 1.001, y * TRUST_SIZE * step + (row + 0.5) * step - 0.5));
+    const [cx, cy] = [Math.floor(px), Math.floor(py)];
+    const [fx, fy] = [px - cx, py - cy];
+    const i = cy * HEARD_SIZE + cx;
+    return (heardAt[i] * (1 - fx) + heardAt[i + 1] * fx) * (1 - fy) + (heardAt[i + HEARD_SIZE] * (1 - fx) + heardAt[i + HEARD_SIZE + 1] * fx) * fy;
+  };
+  return (col, row) => trust[(y0 + (row >> up)) * TRUST_SIZE + x0 + (col >> up)] * near(col, row);
 }
 
 export async function measuredTile(source: RainSource, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageData> {
