@@ -183,7 +183,7 @@ interface Overlay {
 }
 const always = () => true;
 export const OVERLAYS: Overlay[] = [
-  { id: 'rain', label: 'Rain', key: 'R', icon: CloudRain, on: (m) => m === 'radar' || m === 'live' },
+  { id: 'rain', label: 'Rain (satellites and model)', key: 'R', icon: CloudRain, on: (m) => m === 'live' },
   { id: 'types', label: 'Cloud Types, Fog, Dust', key: 'T', icon: Cloudy, on: (m) => m === 'radar' },
   { id: 'wind', label: 'Wind Animation', key: 'W', icon: Wind, on: (m) => m !== 'hd' },
   { id: 'isobars', label: 'Pressure Lines', key: 'I', icon: Spline, on: (m) => m !== 'hd' },
@@ -203,7 +203,6 @@ export const OVERLAYS: Overlay[] = [
 /** Which overlays a map opens with. */
 export function overlaysFor(map: MapId): OverlayId[] {
   const base: OverlayId[] = ['labels', 'borders', 'storms'];
-  if (map === 'radar') return [...base, 'rain'];
   if (map === 'wind-speed' || map === 'wind-gusts') return [...base, 'wind', 'values'];
   if (map === 'pressure') return [...base, 'isobars', 'values'];
   return isForecast(map) ? [...base, 'values'] : base;
@@ -317,7 +316,7 @@ export const SettingsPanel: React.FC<{ settings: Settings; onChange: (part: Part
 const ABOUT: Array<[string, string]> = [
   ['Live', 'joins five weather satellites, every 10 minutes. Europe, Africa and the Americas are photographs by day. Asia and the Indian Ocean are infrared clouds over a still map. Pictures of the Americas can be one to two hours old.'],
   ['HD', 'is one sharp NASA photo of each place per day.'],
-  ['Radar', 'is rain and snow measured by ground radars, every 10 minutes for two hours. Where no radar reaches, such as Iraq and Iran, EUMETSAT satellites and the forecast model fill in together. Earlier hours come from NASA satellites. Radars that show interference instead of rain are ignored. Click the map to see the rate and the cloud type.'],
+  ['Radar', 'is rain and snow measured by ground radars alone, every 10 minutes for two hours. Darker areas have no working radar, such as most of Iraq and Iran. To see rain there, open Satellite and switch on Rain under Map Overlays: it joins satellites and the European model, without radar. Click the map to see the rate and the cloud type.'],
   ['Rain & Clouds', "uses the European model (ECMWF), without radar. Past hours are corrected with EUMETSAT clouds and rain and NASA's satellite record; coming hours are the forecast alone."],
   ['Other forecasts', "come from Canada's 15 km world model, ten days ahead."],
   ['Satellite Orbits', 'shows the nine satellites these maps are made from, and the space station (ISS) in yellow, above the place where each one is. Six stay near one spot, with the small loop of their last 24 hours; the others circle the Earth, with their path ahead as a line. Tap one for its job, height and speed. The ISS also has live video from NASA, played by YouTube. Switch it on under Map Overlays.'],
@@ -504,7 +503,12 @@ export const Legend: React.FC<{ map: MapId; rain: boolean; snow: boolean; types:
             ))}
           </div>
         )}
-        {rain && <RainScale />}
+        {map === 'radar' && (
+          <div className="oe-panel w-fit text-white rounded-md px-2 py-1 flex items-center gap-1.5 text-[11px] whitespace-nowrap">
+            <span className="w-2.5 h-2.5 rounded-full bg-black border border-white/50" /> {t('Darker: no radar here')}
+          </div>
+        )}
+        {(map === 'radar' || (map === 'live' && rain)) && <RainScale />}
       </div>
     );
   }

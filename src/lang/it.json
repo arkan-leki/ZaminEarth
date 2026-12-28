@@ -184,7 +184,6 @@
   "satellite and model": "satellite e modello",
   "ground radar": "radar a terra",
   "NASA satellites": "satelliti NASA",
-  "satellite and model, no usable radar here": "satellite e modello, nessun radar utilizzabile qui",
   "Storm / very tall cloud": "Temporale / nube molto alta",
   "High cloud (ice)": "Nubi alte (ghiaccio)",
   "Mid-level cloud": "Nubi medie",
@@ -199,12 +198,15 @@
   "Location was not shared": "La posizione non è stata condivisa",
   "The map could not start": "La mappa non si è avviata",
   "About Zamin Earth": "Informazioni su Zamin Earth",
-  "Other forecasts": "Altre previsioni"
+  "Other forecasts": "Altre previsioni",
+  "Rain (satellites and model)": "Pioggia (satelliti e modello)",
+  "Darker: no radar here": "Più scuro: qui nessun radar",
+  "The radar service is not answering": "Il servizio radar non risponde"
  },
  "about": [
   "unisce cinque satelliti meteo ogni 10 minuti. Europa, Africa e Americhe sono fotografie di giorno; Asia e oceano Indiano sono nubi a infrarossi su una mappa fissa. Le immagini delle Americhe possono avere una o due ore.",
   "è una foto nitida della NASA di ogni luogo al giorno.",
-  "è pioggia e neve misurate dai radar a terra ogni 10 minuti, per due ore. Dove il radar non arriva, completano i satelliti EUMETSAT e il modello. Le ore precedenti vengono da satelliti NASA.",
+  "è pioggia e neve misurate solo dai radar a terra, ogni 10 minuti per due ore. Nelle zone più scure nessun radar funziona, come in quasi tutto l'Iraq e l'Iran. Per vedere la pioggia lì, apri Satellite e attiva Pioggia nei livelli della mappa: unisce i satelliti e il modello europeo, senza radar. Fai clic sulla mappa per vedere l'intensità e il tipo di nube.",
   "usa il modello europeo (ECMWF), senza radar. Le ore passate sono corrette con i satelliti; quelle future sono solo previsione.",
   "vengono dal modello mondiale canadese a 15 km, per dieci giorni.",
   "mostra i nove satelliti di queste mappe e la stazione spaziale (ISS) in giallo. Toccane uno per compito, altezza e velocità. La ISS ha il video in diretta della NASA su YouTube.",

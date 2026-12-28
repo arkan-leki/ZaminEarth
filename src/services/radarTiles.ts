@@ -38,8 +38,9 @@ export type Job =
   | { type: 'identify'; lon: number; lat: number; time: number }
   | { type: 'snow-at'; lon: number; lat: number; time: number }
   | ({ type: 'rain'; source: RainSource; state: RainState } & At)
-  | ({ type: 'rain-model'; field: Numbers; state: RainState } & At)
-  | { type: 'rain-at'; lon: number; lat: number; time: number; model: number[] | null; state: RainState }
+  | ({ type: 'rain-estimate'; field: Numbers } & At)
+  | ({ type: 'no-radar'; world: Numbers | null; state: RainState } & At)
+  | { type: 'rain-at'; lon: number; lat: number; time: number; state: RainState }
   | ({ type: 'paint'; field: Numbers; behind: Numbers | null } & At)
   /** Rain and cloud numbers: the model alone, or for past hours corrected by satellites. */
   | { type: 'precipitation'; time: number; box: Box; corrected: boolean; state: RainState };
@@ -72,7 +73,7 @@ function workerFor(job: Job, id: number): Worker {
   let n = id % PAINTERS;
   if (job.type === 'precipitation') n = NUMBERS;
   // Tiles judged by the same radar pictures go to the same worker, which remembers its verdict.
-  else if (job.type === 'rain' || job.type === 'rain-model') {
+  else if (job.type === 'rain' || job.type === 'rain-estimate' || job.type === 'no-radar') {
     const up = Math.max(0, job.z - 6);
     n = ((job.x >> up) + (job.y >> up)) % PAINTERS;
   }

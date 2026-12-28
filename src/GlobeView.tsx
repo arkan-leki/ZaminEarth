@@ -20,7 +20,7 @@ import { isoDaysAgo, photoCloudDate } from './services/baseMaps';
 import { ECMWF_CREDIT, newestRun } from './services/ecmwf';
 import { FORECAST_CREDIT, forecastTimes } from './services/forecast';
 import { MapId, OverlayId, Settings, View, isForecast, readAddress, writeAddress } from './services/maps';
-import { RADAR_LOOP, rainMoments } from './services/rainTiles';
+import { radarMoments } from './services/rainTiles';
 import { newestLiveFrame } from './services/startup';
 
 const WeatherMap = React.lazy(() => import('./components/WeatherMap').then((m) => ({ default: m.WeatherMap })));
@@ -93,7 +93,7 @@ export const GlobeView: React.FC = () => {
           const list = Array.from({ length: (end - now + HISTORY) / HOUR + 1 }, (_, n) => now - HISTORY + n * HOUR);
           if (current) setMoments((old) => (old?.map === family && old.now === now && old.list.length === list.length ? old : { map: family, list, now }));
         } else if (family === 'radar') {
-          const list = await rainMoments(HISTORY);
+          const list = await radarMoments();
           const last = list[list.length - 1];
           if (current) setMoments((old) => (old?.map === family && old.now === last ? old : { map: family, list, now: last }));
         } else {
@@ -107,7 +107,7 @@ export const GlobeView: React.FC = () => {
         if (current) setProblem(null);
       } catch (err) {
         console.warn('[time]', err);
-        if (current) setProblem(family === 'forecast' || family === 'precipitation' ? 'The forecast service is not answering' : 'The satellite service is not answering');
+        if (current) setProblem(family === 'forecast' || family === 'precipitation' ? 'The forecast service is not answering' : family === 'radar' ? 'The radar service is not answering' : 'The satellite service is not answering');
       }
     };
     void look();
@@ -141,7 +141,7 @@ export const GlobeView: React.FC = () => {
     if (!known) return [];
     if (family === 'forecast') return known.list.filter((t) => t >= known.now);
     if (family === 'precipitation') return known.list.filter((t) => t >= known.now - 3 * HOUR);
-    if (family === 'radar') return known.list.filter((t) => t >= known.now - RADAR_LOOP);
+    if (family === 'radar') return known.list;
     const step = { 3: 10, 6: 20, 12: 30, 24: 60 }[settings.loopHours] * MINUTE;
     const frames = Array.from({ length: (settings.loopHours * HOUR) / step + 1 }, (_, n) => known.now - settings.loopHours * HOUR + n * step);
     return [...new Set(frames.map((t) => snap(t) as number))];
@@ -557,9 +557,9 @@ export const GlobeView: React.FC = () => {
             <div className="absolute left-1.5 bottom-7 max-[699px]:bottom-[108px]"><Legend map={map} rain={overlays.has('rain')} snow={overlays.has('snow')} types={overlays.has('types')} past={time !== null && time <= Date.now()} settings={settings} /></div>
             <span className="whitespace-pre tabular-nums max-[699px]:hidden">{positionText(view)}</span>
           </div>
-          <div className="text-center truncate">© OpenStreetMap, {(map === 'radar' || (map === 'live' && overlays.has('rain'))) && (
+          <div className="text-center truncate">© OpenStreetMap, {map === 'radar' && (
               <><a className="underline pointer-events-auto" href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">Weather data by RainViewer</a>, </>
-            )}{map === 'precipitation' ? `${ECMWF_CREDIT}, EUMETSAT, NASA` : isForecast(map) ? FORECAST_CREDIT : CREDIT[map]}</div>
+            )}{map === 'live' && overlays.has('rain') && `${ECMWF_CREDIT}, `}{map === 'precipitation' ? `${ECMWF_CREDIT}, EUMETSAT, NASA` : isForecast(map) ? FORECAST_CREDIT : CREDIT[map]}</div>
           <ScaleBar metresPerPixel={scale} />
         </div>
       </div>

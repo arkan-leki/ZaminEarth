@@ -4,7 +4,7 @@ import type { RadarReply, RadarRequest } from './radarTiles';
 import { paintTile } from './forecast';
 import { precipitationNumbers } from './joinedRain';
 import { liveTile } from './liveTile';
-import { measuredTile, modelTile, rainAt, setRainState } from './rainTiles';
+import { estimateTile, measuredTile, noRadarTile, rainAt, setRainState } from './rainTiles';
 import { snowAt, snowOfDay, snowTile } from './snow';
 import { HALF, TILE, View, latOf, lonOf, picture } from './satellitePictures';
 
@@ -141,13 +141,14 @@ self.onmessage = async ({ data }: MessageEvent<RadarRequest>) => {
       const [x, y] = mercator(data.lon, data.lat);
       reply = { id: data.id, snow: await snowAt(x, y, data.time, abort.signal) };
     } else if (data.type === 'rain-at') {
-      reply = { id: data.id, rain: await rainAt(data.lon, data.lat, data.time, data.model) };
+      reply = { id: data.id, rain: await rainAt(data.lon, data.lat, data.time) };
     } else if (data.type === 'precipitation') {
       reply = { id: data.id, ...(await precipitationNumbers(data.time, data.box, data.corrected)) };
-    } else if (data.type === 'rain' || data.type === 'rain-model' || data.type === 'paint') {
+    } else if (data.type === 'rain' || data.type === 'rain-estimate' || data.type === 'no-radar' || data.type === 'paint') {
       const { z, x, y } = data;
       const img = await (data.type === 'rain' ? measuredTile(data.source, z, x, y, abort.signal)
-        : data.type === 'rain-model' ? modelTile(data.field, z, x, y, abort.signal)
+        : data.type === 'rain-estimate' ? estimateTile(data.field, z, x, y)
+        : data.type === 'no-radar' ? noRadarTile(data.world, z, x, y, abort.signal)
         : paintTile(data.field, data.behind, z, x, y));
       reply = { id: data.id, bitmap: await createImageBitmap(img) };
     } else {

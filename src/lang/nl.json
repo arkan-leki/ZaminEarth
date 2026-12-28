@@ -184,7 +184,6 @@
   "satellite and model": "satelliet en model",
   "ground radar": "grondradar",
   "NASA satellites": "NASA-satellieten",
-  "satellite and model, no usable radar here": "satelliet en model, hier geen bruikbare radar",
   "Storm / very tall cloud": "Onweer / zeer hoge wolk",
   "High cloud (ice)": "Hoge bewolking (ijs)",
   "Mid-level cloud": "Middelhoge bewolking",
@@ -199,12 +198,15 @@
   "Location was not shared": "Locatie is niet gedeeld",
   "The map could not start": "De kaart kon niet starten",
   "About Zamin Earth": "Over Zamin Earth",
-  "Other forecasts": "Andere verwachtingen"
+  "Other forecasts": "Andere verwachtingen",
+  "Rain (satellites and model)": "Regen (satellieten en model)",
+  "Darker: no radar here": "Donkerder: hier geen radar",
+  "The radar service is not answering": "De radardienst antwoordt niet"
  },
  "about": [
   "voegt elke 10 minuten vijf weersatellieten samen. Europa, Afrika en Amerika zijn overdag foto's; Azië en de Indische Oceaan zijn infraroodwolken op een vaste kaart. Beelden van Amerika kunnen één tot twee uur oud zijn.",
   "is één scherpe NASA-foto van elke plek per dag.",
-  "is regen en sneeuw, elke 10 minuten gemeten door grondradars, twee uur terug. Waar geen radar komt, vullen EUMETSAT-satellieten en het model aan. Eerdere uren komen van NASA-satellieten.",
+  "is regen en sneeuw, alleen gemeten door grondradars, elke 10 minuten, twee uur terug. In donkerdere gebieden werkt geen radar, zoals in het grootste deel van Irak en Iran. Open voor regen daar Satelliet en zet Regen aan bij de kaartlagen: die combineert satellieten en het Europese model, zonder radar. Klik op de kaart voor de hoeveelheid en het wolkentype.",
   "gebruikt het Europese model (ECMWF), zonder radar. Voorbije uren zijn met satellieten gecorrigeerd; komende uren zijn alleen verwachting.",
   "komen uit het Canadese wereldmodel van 15 km, tien dagen vooruit.",
   "toont de negen satellieten achter deze kaarten en het ruimtestation (ISS) in geel. Tik op een ervan voor taak, hoogte en snelheid. Het ISS heeft livevideo van NASA via YouTube.",

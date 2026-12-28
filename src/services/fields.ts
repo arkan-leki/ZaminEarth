@@ -83,11 +83,18 @@ export function registerFields(): void {
   maplibregl.addProtocol(RAIN, async ({ url }, abort) => {
     const [kind, key, z, x, y] = url.slice(RAIN.length + 3).split('/');
     const at = placeOf(z, x, y);
+    if (kind === 'estimate') {
+      const field = estimates.get(key);
+      if (!field) throw new Error('forecast no longer loaded');
+      return drawn(await run({ type: 'rain-estimate', field: numbersOf(field), ...at }, abort.signal));
+    }
     const state = rainState();
-    if (kind !== 'model') return drawn(await run({ type: 'rain', source: { kind: kind as RainSource['kind'], time: Number(key) }, state, ...at }, abort.signal));
-    const field = models.get(key);
-    if (!field) throw new Error('forecast no longer loaded');
-    return drawn(await run({ type: 'rain-model', field: numbersOf(field), state, ...at }, abort.signal));
+    if (kind === 'none') {
+      const hour = Math.floor(Number(key) / 3_600_000) * 3_600_000;
+      const world = await loadWorld('precipitation', hour).then(numbersOf).catch(() => null);
+      return drawn(await run({ type: 'no-radar', world, state, ...at }, abort.signal));
+    }
+    return drawn(await run({ type: 'rain', source: { kind: kind as RainSource['kind'], time: Number(key) }, state, ...at }, abort.signal));
   });
 }
 export const forecastTiles = (field: Field): string => `${FORECAST}://${field.key}/{z}/{x}/{y}`;
@@ -95,15 +102,17 @@ export const forecastTiles = (field: Field): string => `${FORECAST}://${field.ke
 const raster = (tiles: string, tileSize: number, maxzoom: number): maplibregl.RasterSourceSpecification => ({ type: 'raster', tiles: [tiles], tileSize, maxzoom });
 export const measuredRain = ({ kind, time }: RainSource) =>
   raster(`${RAIN}://${kind}/${time}/{z}/{x}/{y}`, kind === 'radar' ? 512 : 256, kind === 'radar' ? 7 : 6);
-const models = new Map<string, Field>();
-export function modelRain(field: Field) {
-  models.set(field.key, field);
-  if (models.size > 6) models.delete(models.keys().next().value as string);
-  return raster(`${RAIN}://model/${field.key}/{z}/{x}/{y}`, 512, 6);
+const estimates = new Map<string, Field>();
+export function estimatedRain(field: Field) {
+  estimates.set(field.key, field);
+  if (estimates.size > 6) estimates.delete(estimates.keys().next().value as string);
+  return raster(`${RAIN}://estimate/${field.key}/{z}/{x}/{y}`, 512, 6);
 }
+/** Where no radar works, as known when the picture of this moment came. */
+export const withoutRadar = (time: number) => raster(`${RAIN}://none/${time}/{z}/{x}/{y}`, 512, 6);
 
 /** Rain at one place, and who says so. */
-export async function rainAt(lon: number, lat: number, time: number, model: Field | null): Promise<RainAnswer | null> {
+export async function rainAt(lon: number, lat: number, time: number): Promise<RainAnswer | null> {
   await rainReady();
-  return (await run({ type: 'rain-at', lon, lat, time, model: model?.raw(lon, lat) ?? null, state: rainState() })).rain ?? null;
+  return (await run({ type: 'rain-at', lon, lat, time, state: rainState() })).rain ?? null;
 }

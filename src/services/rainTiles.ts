@@ -4,19 +4,17 @@ import type { Numbers } from './radarTiles';
 import { sampler } from './sampler';
 
 /**
- * Measured rain and snow.
+ * Rain and snow, kept apart by who saw it.
  *
- * The last two hours come from ground radars, joined by RainViewer every ten minutes. Older hours
- * come from NASA's IMERG, which corrects satellite estimates with microwave measurements. Where no
- * ground radar reaches, the forecast model fills in. All three are pictures or numbers in their own
- * scales: they are turned back into mm/h here and drawn in one set of colours.
+ * The Radar map shows ground radars alone, joined by RainViewer every ten minutes for two hours.
+ * The Rain overlay of the Satellite map is an estimate: NASA's IMERG for older hours, and for newer
+ * ones Meteosat and the forecast model together. All are pictures or numbers in their own scales:
+ * they are turned back into mm/h here and drawn in one set of colours.
  */
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best';
 const IMERG = 'IMERG_Precipitation_Rate_30min';
 const MINUTE = 60_000;
 const HALF_HOUR = 30 * MINUTE;
-export const RADAR_LOOP = 130 * MINUTE;
-export const RAIN_CREDIT = 'RainViewer';
 
 /** RainViewer's colours for 0 to 63 dBZ, one step each, rain then snow. */
 const RADAR_RAIN =
@@ -129,23 +127,24 @@ export function setRainState(state: RainState): void {
   imergNewest = state.imergNewest;
 }
 
-/** Every moment with measured rain, oldest first. Between the two sources lie a few empty hours. */
-export async function rainMoments(history: number): Promise<number[]> {
+/** Every moment the radars measured, oldest first. */
+export async function radarMoments(): Promise<number[]> {
   await rainReady();
-  const radar = [...frames.keys()].sort((a, b) => a - b);
-  const older: number[] = [];
-  for (let t = imergNewest; imergNewest && t > Date.now() - history; t -= HALF_HOUR) if (!radar.length || t < radar[0]) older.push(t);
-  return [...older.reverse(), ...radar];
+  if (!frames.size) throw new Error('no radar data');
+  return [...frames.keys()].sort((a, b) => a - b);
 }
 
 export interface RainSource {
   kind: 'radar' | 'imerg';
   time: number;
 }
-/** What measured the rain at a moment, if anything did. Needs `rainReady` first. */
-export function rainSourceAt(time: number): RainSource | null {
+/** The radar picture of a moment, if there is one. Both need `rainReady` first. */
+export function radarAt(time: number): RainSource | null {
   const near = [...frames.keys()].reduce((a, b) => (Math.abs(b - time) < Math.abs(a - time) ? b : a), 0);
-  if (Math.abs(near - time) <= 10 * MINUTE) return { kind: 'radar', time: near };
+  return Math.abs(near - time) <= 10 * MINUTE ? { kind: 'radar', time: near } : null;
+}
+/** NASA's satellite record, which exists for hours older than about six. */
+export function imergAt(time: number): RainSource | null {
   const slot = Math.floor(time / HALF_HOUR) * HALF_HOUR;
   return slot <= imergNewest ? { kind: 'imerg', time: slot } : null;
 }
@@ -211,85 +210,11 @@ function put(d: Uint8ClampedArray, i: number, pos: number, snow: number, alpha: 
 }
 
 /**
- * How far to believe the radars, 0 to 1, for every pixel of a tile.
- *
- * Radio interference draws straight spokes, and the sea or hills draw patches, that the radar
- * network passes on as rain. Real rain changes its fine pattern within half an hour; these repeat
- * theirs in the same place. Where most of what a radar shows repeats, none of it is used, and the
- * satellites and the model fill in instead.
- */
-const TRUST_SIZE = 512;
-const trusts = new Map<string, Promise<Float32Array>>();
-function trustTile(z: number, x: number, y: number): Promise<Float32Array> {
-  const times = [...frames.keys()].sort((a, b) => b - a).filter((_, n) => n % 3 === 0);
-  const key = `${times[0]}/${z}/${x}/${y}`;
-  let found = trusts.get(key);
-  if (!found) {
-    found = judge(times, z, x, y);
-    trusts.set(key, found);
-    found.catch(() => trusts.delete(key));
-    if (trusts.size > 40) trusts.delete(trusts.keys().next().value as string);
-  }
-  return found;
-}
-async function judge(times: number[], z: number, x: number, y: number): Promise<Float32Array> {
-  const w = TRUST_SIZE;
-  const count = w * w;
-  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z))) * 180) / Math.PI;
-  const km = (40_075 * Math.cos((lat * Math.PI) / 180)) / (w * 2 ** z);
-  const radius = (wanted: number) => Math.max(1, Math.round(wanted / km));
-  const soft = (a: Float32Array, r: number) => {
-    blur(a, w, w, r);
-    return a;
-  };
-  const pictures = await Promise.all(times.map((time) => pixels(pictureUrl({ kind: 'radar', time }, z, x, y))));
-  const trust = new Float32Array(count).fill(1);
-  const all = pictures.map(({ data }) => {
-    const amount = new Float32Array(count);
-    for (let p = 0, i = 0; p < count; p++, i += 4) {
-      const v = data[i + 3] < 20 ? 0 : Math.abs(readRadar(data[i], data[i + 1], data[i + 2]));
-      if (v >= 0.03) amount[p] = 1 + v;
-    }
-    if (!amount.some(Boolean)) return null;
-    // Only the fine pattern: what is left after taking away the surroundings.
-    const around = soft(Float32Array.from(amount), radius(8));
-    const fine = amount.map((v, p) => v - around[p]);
-    return { amount, fine, power: soft(fine.map((v) => v * v), radius(12)) };
-  });
-  const wet = new Float32Array(count);
-  const repeated = new Float32Array(count);
-  // Comparing two pictures gives the same both ways: once per pair is enough.
-  const alike = all.map(() => new Float32Array(count));
-  for (const [n, a] of all.entries()) {
-    for (let m = n + 1; a && m < all.length; m++) {
-      const b = all[m];
-      if (!b) continue;
-      const both = soft(a.fine.map((v, p) => v * b.fine[p]), radius(12));
-      for (let p = 0; p < count; p++) {
-        const share = Math.max(0, both[p] / Math.sqrt(a.power[p] * b.power[p] + 1e-4)) / (all.length - 1);
-        alike[n][p] += share;
-        alike[m][p] += share;
-      }
-    }
-  }
-  for (const [n, a] of all.entries()) {
-    for (let p = 0; a && p < count; p++) {
-      if (!a.amount[p]) continue;
-      wet[p]++;
-      if (alike[n][p] > 0.25) repeated[p]++;
-    }
-  }
-  if (!repeated.some(Boolean)) return trust;
-  for (const a of [wet, wet, repeated, repeated]) blur(a, w, w, radius(160));
-  for (let p = 0; p < count; p++) if (wet[p] > 1e-6) trust[p] = 1 - smooth(repeated[p] / wet[p], 0.15, 0.28);
-  return trust;
-}
-/**
  * Whether the radars around a place are heard at all, 0 to 1, for the whole world on one picture.
  *
  * A country's radars can stop arriving while the coverage picture still promises them, and that
- * looks the same as dry weather. Working radars nearly always pick up something somewhere, so where
- * none did within reach in two hours, they are not believed.
+ * looks the same as dry weather. Where nothing was heard within reach in two hours, their word that
+ * it is dry is not taken: the forecast model is asked as well.
  */
 const HEARD_SIZE = 1024;
 let heard: { newest: number; map: Promise<Float32Array> } | null = null;
@@ -332,28 +257,24 @@ async function listen(times: number[]): Promise<Float32Array> {
   return map;
 }
 
-/** How far to believe the radars at a pixel of a tile. Patterns are judged at zoom 6 or less. */
-async function trustAt(z: number, x: number, y: number): Promise<(col: number, row: number) => number> {
-  const up = Math.max(0, z - 6);
-  // Without the world picture the radars are taken at their word.
-  const [trust, heardAt] = await Promise.all([trustTile(z - up, x >> up, y >> up), heardMap().catch(() => null)]);
-  const part = TRUST_SIZE >> up;
-  const [x0, y0] = [(x & (2 ** up - 1)) * part, (y & (2 ** up - 1)) * part];
-  const step = HEARD_SIZE / 2 ** z / TRUST_SIZE;
-  const near = (col: number, row: number) => {
-    if (!heardAt) return 1;
-    const px = Math.max(0, Math.min(HEARD_SIZE - 1.001, x * TRUST_SIZE * step + (col + 0.5) * step - 0.5));
-    const py = Math.max(0, Math.min(HEARD_SIZE - 1.001, y * TRUST_SIZE * step + (row + 0.5) * step - 0.5));
+/** The same for the pixels of a tile. */
+async function heardIn(z: number, x: number, y: number): Promise<(col: number, row: number) => number> {
+  const map = await heardMap().catch(() => null);
+  if (!map) return () => 1; // without the world picture the radars are taken at their word
+  const step = HEARD_SIZE / 2 ** z / 512;
+  const inside = (v: number) => Math.max(0, Math.min(HEARD_SIZE - 1.001, v - 0.5));
+  return (col, row) => {
+    const px = inside((x * 512 + col + 0.5) * step);
+    const py = inside((y * 512 + row + 0.5) * step);
     const [cx, cy] = [Math.floor(px), Math.floor(py)];
     const [fx, fy] = [px - cx, py - cy];
     const i = cy * HEARD_SIZE + cx;
-    return (heardAt[i] * (1 - fx) + heardAt[i + 1] * fx) * (1 - fy) + (heardAt[i + HEARD_SIZE] * (1 - fx) + heardAt[i + HEARD_SIZE + 1] * fx) * fy;
+    return (map[i] * (1 - fx) + map[i + 1] * fx) * (1 - fy) + (map[i + HEARD_SIZE] * (1 - fx) + map[i + HEARD_SIZE + 1] * fx) * fy;
   };
-  return (col, row) => trust[(y0 + (row >> up)) * TRUST_SIZE + x0 + (col >> up)] * near(col, row);
 }
 
 export async function measuredTile(source: RainSource, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageData> {
-  const [img, trust] = await Promise.all([pixels(pictureUrl(source, z, x, y), signal), source.kind === 'radar' ? trustAt(z, x, y) : null]);
+  const img = await pixels(pictureUrl(source, z, x, y), signal);
   const { data: d, width: w, height: h } = img;
   const read = source.kind === 'radar' ? readRadar : readImerg;
   const amount = new Float32Array(w * h);
@@ -373,7 +294,7 @@ export async function measuredTile(source: RainSource, z: number, x: number, y: 
   for (let p = 0, i = 0; p < amount.length; p++, i += 4) {
     const v = amount[p];
     if (v < 0.03) d[i + 3] = 0;
-    else put(d, i, v, Math.min(1, snow[p] / v), 0.92 * smooth(v, 0.03, 0.16) * (trust ? trust(p % w, Math.floor(p / w)) : 1));
+    else put(d, i, v, Math.min(1, snow[p] / v), 0.92 * smooth(v, 0.03, 0.16));
   }
   return img;
 }
@@ -410,29 +331,75 @@ export async function imergGrid(source: RainSource, box: Box): Promise<Float32Ar
   return rate;
 }
 
-/** The forecast model's rain, corrected by satellite, only where no ground radar reaches. */
-export async function modelTile(field: Numbers, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageData> {
-  const [cover, trust] = await Promise.all([pixels(coverageUrl(z, x, y), signal), trustAt(z, x, y)]);
-  const size = cover.width;
-  const missing = new Float32Array(size * size);
-  for (let p = 0; p < missing.length; p++) missing[p] = Math.max(cover.data[p * 4 + 3] / 255, 1 - trust(p % size, Math.floor(p / size)));
-  blur(missing, size, size, 4); // closes the thin gaps between neighbouring radars
+/** The satellite estimate: numbers for the view, painted in the colours of the radar. */
+export function estimateTile(field: Numbers, z: number, x: number, y: number): ImageData {
+  const size = 512;
   const img = new ImageData(size, size);
   const raw = sampler(field.box, field.grids);
   const world = size * 2 ** z;
   for (let row = 0; row < size; row += 2) {
     const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y * size + row + 1)) / world))) * 180) / Math.PI;
     for (let col = 0; col < size; col += 2) {
-      const gap = smooth(missing[row * size + col], 0.35, 0.65);
-      if (gap <= 0) continue;
       const v = raw(((x * size + col + 1) / world) * 360 - 180, lat);
       if (!v) continue;
       const pos = place(Math.max(v[0] * 3600, 0.001));
       if (pos <= 0) continue;
-      const alpha = 0.8 * gap * smooth(pos, 0, 0.14);
+      const alpha = 0.8 * smooth(pos, 0, 0.14);
       for (const at of [0, 1, size, size + 1]) put(img.data, (row * size + col + at) * 4, pos, 1 - smooth(v[1], 0, 1.5), alpha);
     }
   }
+  return img;
+}
+
+/** Where the model has real rain within reach, 0 to 1, on its own grid. */
+let expected: { time: number; near: Numbers } | null = null;
+function rainNear(world: Numbers): Numbers {
+  if (expected?.time === world.time) return expected.near;
+  const { box, grids } = world;
+  const { cols, rows } = box;
+  const kmRow = ((box.north - box.south) / rows) * 111;
+  const near = new Float32Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    const kmCol = ((box.east - box.west) / cols) * 111 * Math.max(0.15, Math.cos(((box.north - ((y + 0.5) * (box.north - box.south)) / rows) * Math.PI) / 180));
+    const [up, side] = [Math.ceil(150 / kmRow), Math.ceil(150 / kmCol)];
+    for (let x = 0; x < cols; x++) {
+      if (grids[0][y * cols + x] * 3600 < 0.3) continue;
+      for (let dy = Math.max(-up, -y); dy <= up && y + dy < rows; dy++) {
+        for (let dx = -side; dx <= side; dx++) {
+          const p = (y + dy) * cols + ((x + dx + cols) % cols);
+          near[p] = Math.max(near[p], 1 - smooth(Math.hypot(dx * kmCol, dy * kmRow), 60, 150));
+        }
+      }
+    }
+  }
+  expected = { time: world.time, near: { ...world, grids: [near] } };
+  return expected.near;
+}
+
+/**
+ * A shade over everywhere without a working radar, so that it does not pass for dry weather: where
+ * RainViewer promises none, and where nothing is heard although the model (`world`) has real rain.
+ * Silence alone proves nothing, as it is also what dry weather looks like.
+ */
+export async function noRadarTile(world: Numbers | null, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageData> {
+  const [cover, heardAt] = await Promise.all([pixels(coverageUrl(z, x, y), signal), heardIn(z, x, y)]);
+  const near = world && rainNear(world);
+  const wet = near && sampler(near.box, near.grids);
+  const size = cover.width;
+  const scale = size * 2 ** z;
+  const missing = new Float32Array(size * size);
+  for (let row = 0; row < size; row++) {
+    const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y * size + row + 0.5)) / scale))) * 180) / Math.PI;
+    for (let col = 0; col < size; col++) {
+      const p = row * size + col;
+      const none = cover.data[p * 4 + 3] / 255;
+      const silent = none < 1 && wet ? 1 - heardAt(col, row) : 0;
+      missing[p] = silent > 0 && wet ? Math.max(none, silent * (wet(((x * size + col + 0.5) / scale) * 360 - 180, lat)?.[0] ?? 0)) : none;
+    }
+  }
+  blur(missing, size, size, 4); // closes the thin gaps between neighbouring radars
+  const img = new ImageData(size, size);
+  for (let p = 0; p < missing.length; p++) img.data[p * 4 + 3] = 255 * 0.42 * smooth(missing[p], 0.35, 0.65);
   return img;
 }
 
@@ -441,17 +408,15 @@ export interface RainAnswer {
   snow: boolean;
   from: string;
 }
-/** Rain at one place, and who says so. */
-export async function rainAt(lon: number, lat: number, time: number, v: number[] | null): Promise<RainAnswer | null> {
-  const source = rainSourceAt(time);
+/** Rain measured at one place, and by whom; null where no working radar reaches. */
+export async function rainAt(lon: number, lat: number, time: number): Promise<RainAnswer | null> {
+  const source = radarAt(time) ?? imergAt(time);
   if (!source) return null;
   const radar = source.kind === 'radar';
   const [z, size] = radar ? [7, 512] : [6, 256];
   const { x, y, at } = lonLatPixel(lon, lat, z, size);
   const [col, row] = [(at / 4) % size, Math.floor(at / 4 / size)];
-  if (radar && ((await pixels(coverageUrl(z, x, y))).data[at + 3] > 127 || (await trustAt(z, x, y))(col, row) < 0.5)) {
-    return v ? { rate: Math.max(0, v[0] * 3600), snow: v[1] < 0.75, from: 'satellite and model, no usable radar here' } : null;
-  }
+  if (radar && ((await pixels(coverageUrl(z, x, y))).data[at + 3] > 127 || (await heardIn(z, x, y))(col, row) < 0.5)) return null;
   const { data } = await pixels(pictureUrl(source, z, x, y));
   const seen = data[at + 3] < 20 ? 0 : (radar ? readRadar : readImerg)(data[at], data[at + 1], data[at + 2]);
   return { rate: Math.abs(seen) > 0.001 ? rateAt(Math.abs(seen)) : 0, snow: seen < 0, from: radar ? 'ground radar' : 'NASA satellites' };

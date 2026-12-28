@@ -86,7 +86,8 @@ const RECENT = 4.5 * HOUR;
 
 /**
  * `drawn` is the rain and cloud on screen on the Rain & Clouds map, so that the answer never
- * disagrees with the picture; the other maps ask the radar.
+ * disagrees with the picture. So is `estimate`, the rain drawn over the Satellite map. Without either
+ * the radar is asked.
  */
 export async function conditionAt(...asked: Parameters<typeof lookAt>): Promise<Answer | null> {
   const { sky, model, airport } = await lookAt(...asked);
@@ -100,7 +101,7 @@ export async function conditionAt(...asked: Parameters<typeof lookAt>): Promise<
 }
 type Seen = { sky: Answer | null; model: ModelSky | null; airport: AirportReport | null };
 
-async function lookAt(lon: number, lat: number, time: number, drawn: Field | null, rainModel: Field | null): Promise<Seen> {
+async function lookAt(lon: number, lat: number, time: number, drawn: Field | null, estimate: Field | null): Promise<Seen> {
   const past = time <= Date.now();
   const quiet = (what: string) => (err: unknown) => {
     console.warn(`[tap] ${what}`, err);
@@ -108,9 +109,10 @@ async function lookAt(lon: number, lat: number, time: number, drawn: Field | nul
   };
   const soon = <T>(ask: Promise<T>) => Promise.race([ask, new Promise<never>((_, fail) => setTimeout(() => fail(new Error('too slow')), PATIENCE))]);
   const onMap = drawn?.raw(lon, lat);
+  const shown = onMap ?? estimate?.raw(lon, lat);
   const [wet, seen, plain, airport, white, fog] = await Promise.all([
-    onMap ? { rate: Math.max(0, onMap[0] * 3600), snow: onMap[1] < 0.75, from: past ? 'satellite and model' : 'model' }
-      : past ? rainAt(lon, lat, time, rainModel).catch(quiet('rain')) : null,
+    shown ? { rate: Math.max(0, shown[0] * 3600), snow: shown[1] < 0.75, from: past ? 'satellite and model' : 'model' }
+      : past ? rainAt(lon, lat, time).catch(quiet('rain')) : null,
     past && seenByMeteosat(lon, lat) > 0.5 ? soon(identifyWeather(lon, lat, new Date(time))).catch(quiet('satellite')) : null,
     soon(modelSky(lon, lat, time)).catch(quiet('model')),
     soon(airportReport(lon, lat, time)).catch(quiet('airport')),

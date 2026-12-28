@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre cannot find its worker by itself once bundled. Ship the file as it is: minifying it a second
 // time breaks it, and borders and names vanish from the built site only.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { forecastTiles, loadField, loadWorld, measuredRain, modelRain, registerFields } from '../services/fields';
+import { forecastTiles, loadField, loadWorld, estimatedRain, measuredRain, registerFields, withoutRadar } from '../services/fields';
 import { FIELDS, Field, FieldId, boxFor, boxServes, colourOf, fogTiles } from '../services/forecast';
 import { isobars } from '../services/isobars';
 import { LayerSlot } from '../services/layerSlot';
@@ -15,7 +15,7 @@ import { Answer, Condition, conditionAt } from '../services/conditions';
 import { FAR, SIGHT, sightStep, sightText } from '../services/sight';
 import { KINDS, darkness } from '../services/radarClassify';
 import { RADAR_BOUNDS, RADAR_MAX_ZOOM, RadarLayer, isSharp, prepareCover, prepareLive, radarTileUrl, registerRadarTiles } from '../services/radarTiles';
-import { rainReady, rainSourceAt, RainSource } from '../services/rainTiles';
+import { RainSource, imergAt, radarAt, rainReady } from '../services/rainTiles';
 import { City, Place, cityName, dataUrl, loadCities } from '../services/places';
 import { Lang, direction, isRtl, mapLang, t as tr, weekdayText } from '../services/i18n';
 import { STORM_COLOURS, Storm, StormPoint, stormShapes } from '../services/storms';
@@ -515,7 +515,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
   const [moved, setMoved] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [cities, setCities] = useState<City[]>([]);
-  const slots = useRef<Record<'ground' | 'night' | 'shade' | 'cover' | 'beyond' | 'weather' | 'rain' | 'modelRain' | 'snow' | 'fog' | 'fires', LayerSlot> | null>(null);
+  const slots = useRef<Record<'ground' | 'night' | 'shade' | 'cover' | 'beyond' | 'weather' | 'rain' | 'underRain' | 'snow' | 'fog' | 'fires', LayerSlot> | null>(null);
   const points = useRef<LonLat[]>([]);
   /** The satellite whose details are open. */
   const [picked, setPicked] = useState<number | null>(null);
@@ -585,7 +585,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
         weather: new LayerSlot(m, 'weather', 'above-weather'),
         shade: new LayerSlot(m, 'nightshade', 'above-shade'),
         snow: new LayerSlot(m, 'snow', 'above-shade'),
-        modelRain: new LayerSlot(m, 'model-rain', 'above-rain'),
+        underRain: new LayerSlot(m, 'under-rain', 'above-rain'),
         rain: new LayerSlot(m, 'rain', 'above-rain'),
         fog: new LayerSlot(m, 'fog', 'above-fires'),
         fires: new LayerSlot(m, 'fires', 'above-fires')
@@ -687,7 +687,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
     }
   }, [map, night, coloured, moved]);
 
-  const rainOn = overlays.has('rain') && (mode === 'radar' || mode === 'live');
+  const rainOn = mode === 'radar' || (mode === 'live' && overlays.has('rain'));
   const cloudTypes = mode === 'radar' && overlays.has('types');
   // Under the rain the satellite picture changes every half hour, so that the loop plays quickly.
   const cloudTime = mode === 'radar' && time !== null ? Math.floor(Math.min(time, Date.now() - 25 * 60_000) / 1_800_000) * 1_800_000 : null;
@@ -740,7 +740,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
         busy.current.clouds = false;
         onScreen.current = mode;
         if (!busy.current.rain) call.current.onLoading(false);
-        if (!rainOn) call.current.onShown(time); // with rain on, the rain says when this moment is on screen
+        // The rain says when this moment is on screen.
         if (!cloudTypes && !playing.current) prepareCover(cloudTime);
       }, paint, () => cloudTypes || isSharp(cloudTime) || (onScreen.current !== null && onScreen.current !== mode));
     } else if (forecast) {
@@ -748,25 +748,31 @@ export const WeatherMap: React.FC<Props> = (props) => {
       else call.current.onLoading(true);
     }
     s.beyond.show(cloudTypes && cloudTime !== null ? String(cloudTime) : null, cloudTime === null ? undefined : radarSource('live-beyond', cloudTime, false), FADE_CLOSE);
-  }, [map, mode, time, day, field, forecast, cloudTypes, cloudTime, rainOn]);
+  }, [map, mode, time, day, field, forecast, cloudTypes, cloudTime]);
 
+  /** Radar on its own map; over the satellites NASA's record, or the hour to estimate where that has not come yet. */
   const [rain, setRain] = useState<RainSource | null>(null);
+  const [estimateHour, setEstimateHour] = useState<number | null>(null);
   useEffect(() => {
     if (!rainOn || time === null) {
       setRain(null);
+      setEstimateHour(null);
       return;
     }
     let current = true;
     rainReady()
       .then(() => {
-        const next = rainSourceAt(time);
-        if (current) setRain((old) => (old?.kind === next?.kind && old?.time === next?.time ? old : next));
+        if (!current) return;
+        const next = mode === 'radar' ? radarAt(time) : imergAt(time);
+        setRain((old) => (old?.kind === next?.kind && old?.time === next?.time ? old : next));
+        // The hour before, not the nearest: only hours that have begun are corrected by satellite.
+        setEstimateHour(mode === 'radar' || next ? null : hourBegun(time));
       })
       .catch((err) => console.warn('[rain]', err));
     return () => {
       current = false;
     };
-  }, [rainOn, time]);
+  }, [rainOn, mode, time]);
   useEffect(() => {
     const slot = slots.current?.rain;
     if (!map || !slot) return;
@@ -786,12 +792,13 @@ export const WeatherMap: React.FC<Props> = (props) => {
       call.current.onShown(rain.time);
     });
   }, [map, mode, rain]);
-  // The hour before, not the nearest: only hours that have begun are corrected by satellite.
-  const rainHour = rain && Math.floor(rain.time / 3_600_000) * 3_600_000;
-  const rainModel = useField(map, rain?.kind === 'radar' ? 'precipitation' : null, rainHour, moved, quiet);
+  const estimate = useField(map, estimateHour === null ? null : 'precipitation', estimateHour, moved, quiet);
+  const radarTime = rain?.kind === 'radar' ? rain.time : null;
   useEffect(() => {
-    slots.current?.modelRain.show(rainModel ? rainModel.key : null, rainModel ? modelRain(rainModel) : undefined);
-  }, [map, rainModel]);
+    const slot = slots.current?.underRain;
+    if (radarTime !== null) slot?.show(`none-${radarTime}`, withoutRadar(radarTime));
+    else slot?.show(estimate ? estimate.key : null, estimate ? estimatedRain(estimate) : undefined);
+  }, [map, estimate, radarTime]);
 
   // Precipitation sits on a darkened photo, so that light rain is visible.
   useEffect(() => {
@@ -808,9 +815,11 @@ export const WeatherMap: React.FC<Props> = (props) => {
 
   useEffect(() => {
     if (!map || upcoming.length === 0) return;
-    if (mode === 'live') for (const t of upcoming) prepareLive(t, visibleTiles(map));
-    else if (forecast && field) for (const t of upcoming) loadField(forecast, t, field.box).catch(() => {});
-  }, [map, mode, forecast, field, upcoming]);
+    if (mode === 'live') {
+      for (const t of upcoming) prepareLive(t, visibleTiles(map));
+      if (estimate) for (const t of upcoming) if (!imergAt(t)) loadField('precipitation', hourBegun(t), estimate.box).catch(() => {});
+    } else if (forecast && field) for (const t of upcoming) loadField(forecast, t, field.box).catch(() => {});
+  }, [map, mode, forecast, field, estimate, upcoming]);
 
   // ---- Overlays ------------------------------------------------------------------------------
   const fires = overlays.has('fires');
@@ -989,8 +998,8 @@ export const WeatherMap: React.FC<Props> = (props) => {
   }, [map, orbitsOn]);
 
   // ---- Clicks: a place, a storm, a value, a kind of cloud --------------------------------------
-  const clickState = useRef({ mode, time, field, rainModel, settings });
-  clickState.current = { mode, time, field, rainModel, settings };
+  const clickState = useRef({ mode, time, field, estimate, settings });
+  clickState.current = { mode, time, field, estimate, settings };
   useEffect(() => {
     if (!map || measuring) return;
     const label = document.createElement('div');
@@ -1035,7 +1044,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
         label.dir = direction();
         label.textContent = tr('Checking…');
         popup.setLngLat(hit ? at : e.lngLat).addTo(map);
-        const answer = await conditionAt(at[0], at[1], t ?? Date.now(), drawn, clickState.current.rainModel).catch(() => null);
+        const answer = await conditionAt(at[0], at[1], t ?? Date.now(), drawn, clickState.current.estimate).catch(() => null);
         if (asked !== clicks) return; // a later click has moved the label
         label.replaceChildren(...conditionLabel(answer, s));
       }
@@ -1126,6 +1135,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
   );
 };
 
-/** Forecast numbers exist on the hour. */
 const quiet = () => {};
+/** Forecast numbers exist on the hour. */
+const hourBegun = (time: number) => Math.floor(time / 3_600_000) * 3_600_000;
 const hourOf = (time: number | null) => (time === null ? null : Math.round(time / 3_600_000) * 3_600_000);

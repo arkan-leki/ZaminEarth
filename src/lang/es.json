@@ -184,7 +184,6 @@
   "satellite and model": "satélite y modelo",
   "ground radar": "radar terrestre",
   "NASA satellites": "satélites de la NASA",
-  "satellite and model, no usable radar here": "satélite y modelo, sin radar útil aquí",
   "Storm / very tall cloud": "Tormenta / nube muy alta",
   "High cloud (ice)": "Nubes altas (hielo)",
   "Mid-level cloud": "Nubes medias",
@@ -199,12 +198,15 @@
   "Location was not shared": "No se compartió la ubicación",
   "The map could not start": "El mapa no pudo iniciarse",
   "About Zamin Earth": "Acerca de Zamin Earth",
-  "Other forecasts": "Otros pronósticos"
+  "Other forecasts": "Otros pronósticos",
+  "Rain (satellites and model)": "Lluvia (satélites y modelo)",
+  "Darker: no radar here": "Más oscuro: aquí no hay radar",
+  "The radar service is not answering": "El servicio de radar no responde"
  },
  "about": [
   "une cinco satélites meteorológicos cada 10 minutos. Europa, África y América son fotografías de día; Asia y el Índico son nubes infrarrojas sobre un mapa fijo. Las imágenes de América pueden tener una o dos horas.",
   "es una foto nítida de la NASA de cada lugar al día.",
-  "es lluvia y nieve medidas por radares terrestres cada 10 minutos, durante dos horas. Donde no llega el radar, completan los satélites de EUMETSAT y el modelo. Las horas anteriores vienen de satélites de la NASA.",
+  "es la lluvia y la nieve medidas solo por radares terrestres, cada 10 minutos durante dos horas. En las zonas más oscuras no funciona ningún radar, como en casi todo Irak e Irán. Para ver la lluvia allí, abre Satélite y activa Lluvia en las capas del mapa: une satélites y el modelo europeo, sin radar. Haz clic en el mapa para ver la intensidad y el tipo de nube.",
   "usa el modelo europeo (ECMWF), sin radar. Las horas pasadas se corrigen con satélites; las futuras son solo pronóstico.",
   "vienen del modelo mundial canadiense de 15 km, a diez días.",
   "muestra los nueve satélites de estos mapas y la estación espacial (ISS) en amarillo. Toca uno para ver su función, altura y velocidad. La ISS tiene vídeo en vivo de la NASA por YouTube.",

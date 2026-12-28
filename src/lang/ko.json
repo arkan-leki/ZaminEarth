@@ -184,7 +184,6 @@
   "satellite and model": "위성과 모델",
   "ground radar": "지상 레이더",
   "NASA satellites": "NASA 위성",
-  "satellite and model, no usable radar here": "위성과 모델, 이곳에는 쓸 수 있는 레이더 없음",
   "Storm / very tall cloud": "폭풍 / 매우 높은 구름",
   "High cloud (ice)": "높은 구름(얼음)",
   "Mid-level cloud": "중간 구름",
@@ -199,12 +198,15 @@
   "Location was not shared": "위치가 공유되지 않았습니다",
   "The map could not start": "지도를 시작하지 못했습니다",
   "About Zamin Earth": "Zamin Earth 정보",
-  "Other forecasts": "기타 예보"
+  "Other forecasts": "기타 예보",
+  "Rain (satellites and model)": "비 (위성과 모델)",
+  "Darker: no radar here": "어두운 곳: 레이더 없음",
+  "The radar service is not answering": "레이더 서비스가 응답하지 않습니다"
  },
  "about": [
   ": 기상 위성 5기를 10분마다 이어 붙입니다. 유럽, 아프리카, 아메리카는 낮에는 사진이고, 아시아와 인도양은 고정 지도 위의 적외선 구름입니다. 아메리카 영상은 한두 시간 전 것일 수 있습니다.",
   ": 장소마다 하루 한 장의 선명한 NASA 사진입니다.",
-  ": 지상 레이더가 10분마다 측정한 두 시간 동안의 비와 눈입니다. 레이더가 닿지 않는 곳은 EUMETSAT 위성과 모델이 채웁니다. 더 이전 시간은 NASA 위성 자료입니다.",
+  "는 지상 레이더만으로 측정한 비와 눈이며, 10분마다 두 시간 동안 보여 줍니다. 어두운 곳은 작동하는 레이더가 없는 지역으로, 이라크와 이란의 대부분이 그렇습니다. 그곳의 비를 보려면 위성 지도를 열고 지도 레이어에서 비를 켜세요. 레이더 없이 위성과 유럽 모델을 합친 것입니다. 지도를 클릭하면 강도와 구름 종류를 볼 수 있습니다.",
   ": 레이더 없이 유럽 모델(ECMWF)을 씁니다. 지난 시간은 위성으로 보정하고, 앞으로의 시간은 예보만입니다.",
   ": 캐나다의 15 km 전지구 모델로 열흘 앞까지 봅니다.",
   ": 이 지도를 만드는 위성 9기와 노란색 우주정거장(ISS)을 보여 줍니다. 누르면 역할, 고도, 속도가 나옵니다. ISS는 YouTube로 NASA 실시간 영상을 볼 수 있습니다.",

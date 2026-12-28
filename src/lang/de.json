@@ -184,7 +184,6 @@
   "satellite and model": "Satellit und Modell",
   "ground radar": "Bodenradar",
   "NASA satellites": "NASA-Satelliten",
-  "satellite and model, no usable radar here": "Satellit und Modell, hier kein brauchbares Radar",
   "Storm / very tall cloud": "Gewitter / sehr hohe Wolke",
   "High cloud (ice)": "Hohe Wolken (Eis)",
   "Mid-level cloud": "Mittelhohe Wolken",
@@ -199,12 +198,15 @@
   "Location was not shared": "Standort wurde nicht geteilt",
   "The map could not start": "Die Karte konnte nicht starten",
   "About Zamin Earth": "Über Zamin Earth",
-  "Other forecasts": "Andere Vorhersagen"
+  "Other forecasts": "Andere Vorhersagen",
+  "Rain (satellites and model)": "Regen (Satelliten und Modell)",
+  "Darker: no radar here": "Dunkler: hier kein Radar",
+  "The radar service is not answering": "Der Radardienst antwortet nicht"
  },
  "about": [
   "verbindet alle 10 Minuten fünf Wettersatelliten. Europa, Afrika und Amerika sind bei Tag Fotos; Asien und der Indische Ozean sind Infrarotwolken über einer festen Karte. Bilder von Amerika können ein bis zwei Stunden alt sein.",
   "ist ein scharfes NASA-Foto von jedem Ort pro Tag.",
-  "ist Regen und Schnee, von Bodenradaren alle 10 Minuten gemessen, zwei Stunden zurück. Wo kein Radar hinreicht, ergänzen EUMETSAT-Satelliten und das Modell. Ältere Stunden stammen von NASA-Satelliten.",
+  "ist Regen und Schnee, nur von Bodenradaren gemessen, alle 10 Minuten, zwei Stunden zurück. In dunkleren Gebieten arbeitet kein Radar, etwa in fast ganz Irak und Iran. Für Regen dort die Karte Satellit öffnen und unter den Kartenebenen Regen einschalten: Er verbindet Satelliten und das europäische Modell, ohne Radar. Ein Klick auf die Karte zeigt Stärke und Wolkenart.",
   "nutzt das europäische Modell (ECMWF) ohne Radar. Vergangene Stunden sind mit Satelliten korrigiert, kommende sind reine Vorhersage.",
   "kommen aus Kanadas 15-km-Weltmodell, zehn Tage voraus.",
   "zeigt die neun Satelliten hinter diesen Karten und die Raumstation (ISS) in Gelb. Tippe auf einen für Aufgabe, Höhe und Geschwindigkeit. Die ISS hat Live-Video der NASA über YouTube.",

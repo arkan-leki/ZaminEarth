@@ -1,6 +1,6 @@
 import type { Box } from './forecast';
 import { ecmwfGrids } from './ecmwf';
-import { imergGrid, rainSourceAt } from './rainTiles';
+import { imergAt, imergGrid } from './rainTiles';
 import { angleFrom, blur, heightOf, smooth } from './radarClassify';
 import { SETTLED, steadyFetch } from './satellitePictures';
 
@@ -184,8 +184,7 @@ async function meteosat(time: number, box: Box, wantEstimate: boolean): Promise<
 export async function joinRain(time: number, box: Box, model: ModelGrids): Promise<{ grids: ModelGrids; whole: boolean }> {
   const { cols, rows } = box;
   const count = cols * rows;
-  const found = rainSourceAt(time);
-  const source = found?.kind === 'imerg' ? found : null;
+  const source = imergAt(time);
   const [{ seen, whole }, measured] = await Promise.all([
     meteosat(time, box, !source),
     source &&

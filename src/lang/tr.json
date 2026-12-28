@@ -184,7 +184,6 @@
   "satellite and model": "uydu ve model",
   "ground radar": "yer radarı",
   "NASA satellites": "NASA uyduları",
-  "satellite and model, no usable radar here": "uydu ve model, burada kullanılabilir radar yok",
   "Storm / very tall cloud": "Fırtına / çok yüksek bulut",
   "High cloud (ice)": "Yüksek bulut (buz)",
   "Mid-level cloud": "Orta bulut",
@@ -199,12 +198,15 @@
   "Location was not shared": "Konum paylaşılmadı",
   "The map could not start": "Harita başlatılamadı",
   "About Zamin Earth": "Zamin Earth Hakkında",
-  "Other forecasts": "Diğer tahminler"
+  "Other forecasts": "Diğer tahminler",
+  "Rain (satellites and model)": "Yağmur (uydular ve model)",
+  "Darker: no radar here": "Koyu: burada radar yok",
+  "The radar service is not answering": "Radar hizmeti yanıt vermiyor"
  },
  "about": [
   "her 10 dakikada beş hava durumu uydusunu birleştirir. Avrupa, Afrika ve Amerika gündüz fotoğraftır; Asya ve Hint Okyanusu sabit harita üzerinde kızılötesi buluttur. Amerika görüntüleri bir iki saat eski olabilir.",
   "her yer için günde bir net NASA fotoğrafıdır.",
-  "yer radarlarının iki saat boyunca her 10 dakikada ölçtüğü yağmur ve kardır. Radarın ulaşmadığı yerleri EUMETSAT uyduları ve model tamamlar. Daha eski saatler NASA uydularındandır.",
+  "yalnızca yer radarlarının ölçtüğü yağmur ve kardır; 10 dakikada bir, iki saat boyunca. Daha koyu bölgelerde çalışan radar yoktur; Irak ve İran'ın büyük bölümü böyledir. Oradaki yağmuru görmek için Uydu haritasını açın ve harita katmanlarından Yağmur'u açın: radar olmadan, uyduları ve Avrupa modelini birleştirir. Şiddeti ve bulut türünü görmek için haritaya tıklayın.",
   "radar olmadan Avrupa modelini (ECMWF) kullanır. Geçmiş saatler uydularla düzeltilir, gelecek saatler yalnızca tahmindir.",
   "Kanada'nın 15 km'lik dünya modelinden, on gün ilerisi için gelir.",
   "bu haritaların kaynağı olan dokuz uyduyu ve sarı renkte uzay istasyonunu (ISS) gösterir. Görevi, yüksekliği ve hızı için birine dokun. ISS'te YouTube üzerinden NASA canlı yayını var.",

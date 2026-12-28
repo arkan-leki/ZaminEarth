@@ -184,7 +184,6 @@
   "satellite and model": "satellite et modèle",
   "ground radar": "radar au sol",
   "NASA satellites": "satellites de la NASA",
-  "satellite and model, no usable radar here": "satellite et modèle, pas de radar utilisable ici",
   "Storm / very tall cloud": "Orage / nuage très élevé",
   "High cloud (ice)": "Nuages élevés (glace)",
   "Mid-level cloud": "Nuages moyens",
@@ -199,12 +198,15 @@
   "Location was not shared": "La position n'a pas été partagée",
   "The map could not start": "La carte n'a pas pu démarrer",
   "About Zamin Earth": "À propos d'Zamin Earth",
-  "Other forecasts": "Autres prévisions"
+  "Other forecasts": "Autres prévisions",
+  "Rain (satellites and model)": "Pluie (satellites et modèle)",
+  "Darker: no radar here": "Plus sombre : pas de radar ici",
+  "The radar service is not answering": "Le service radar ne répond pas"
  },
  "about": [
   "assemble cinq satellites météo toutes les 10 minutes. L'Europe, l'Afrique et les Amériques sont des photos de jour ; l'Asie et l'océan Indien sont des nuages infrarouges sur une carte fixe. Les images des Amériques peuvent dater d'une à deux heures.",
   "est une photo nette de la NASA par lieu et par jour.",
-  "montre la pluie et la neige mesurées par des radars au sol toutes les 10 minutes, sur deux heures. Sans radar, les satellites EUMETSAT et le modèle complètent. Les heures plus anciennes viennent de satellites de la NASA.",
+  "montre la pluie et la neige mesurées uniquement par les radars au sol, toutes les 10 minutes pendant deux heures. Les zones plus sombres n'ont pas de radar en service, comme presque tout l'Irak et l'Iran. Pour y voir la pluie, ouvrez Satellite et activez Pluie dans les couches de la carte : elle réunit les satellites et le modèle européen, sans radar. Cliquez sur la carte pour voir l'intensité et le type de nuage.",
   "utilise le modèle européen (ECMWF), sans radar. Les heures passées sont corrigées par satellite ; les heures à venir sont de la prévision seule.",
   "viennent du modèle mondial canadien à 15 km, sur dix jours.",
   "montre les neuf satellites de ces cartes et la station spatiale (ISS) en jaune. Touchez-en un pour son rôle, son altitude et sa vitesse. L'ISS a une vidéo en direct de la NASA via YouTube.",

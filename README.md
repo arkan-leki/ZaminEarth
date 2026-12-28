@@ -38,7 +38,7 @@ Menus and place names in 16 languages, here Japanese:
 | --- | --- | --- |
 | Satellite, Live | Five weather satellites joined, every 10 minutes | EUMETSAT, NOAA, JMA through NASA GIBS |
 | Satellite, HD | One sharp photo of each place per day | NASA GIBS |
-| Radar | Measured rain and snow, every 10 minutes for the last two hours, with cloud types, fog and dust | RainViewer, EUMETSAT; NASA IMERG for older hours |
+| Radar | Rain and snow from ground radars alone, every 10 minutes for the last two hours; darker where no radar works. Cloud types, fog and dust can be added | RainViewer; EUMETSAT for clouds |
 | Rain & Clouds | Ten-day forecast without radar; past hours corrected with satellites | ECMWF IFS, EUMETSAT, NASA |
 | Wind, Temperature, Humidity, Pressure | Ten-day forecast from a 15 km world model | Environment and Climate Change Canada (GDPS) |
 
@@ -78,7 +78,7 @@ humidity, dew point and wet bulb.
 
 | Key | Overlay | Key | Overlay |
 | --- | --- | --- | --- |
-| R | Rain | E | City values |
+| R | Rain on the Satellite map: satellites and model, no radar | E | City values |
 | T | Cloud types, fog, dust | B | Border lines |
 | W | Wind animation | N | Night boundary |
 | I | Pressure lines | G | Coordinate grid |
@@ -135,8 +135,8 @@ radar pictures are sorted into rain, cloud, fog and dust in background workers.
 | `src/components/WeatherMap.tsx` | The map and its layers |
 | `src/components/MapUi.tsx` | Menus and panels |
 | `src/services/liveTile.ts` | Joins the five satellites |
-| `src/services/rainTiles.ts`, `radarClassify.ts` | Radar rain, cloud types |
-| `src/services/ecmwf.ts`, `joinedRain.ts` | Rain & Clouds |
+| `src/services/rainTiles.ts`, `radarClassify.ts` | Radar, NASA's rain record, cloud types |
+| `src/services/ecmwf.ts`, `joinedRain.ts` | Rain & Clouds, and the Rain overlay |
 | `src/services/forecast.ts` | Wind, temperature, humidity, pressure |
 | `src/services/orbits.ts` | Satellite positions and paths |
 | `src/services/storms.ts` | Tropical storms: tracks, strength, forecasts (GDACS) |
@@ -153,8 +153,8 @@ radar pictures are sorted into rain, cloud, fog and dust in background workers.
 
 ## Limits
 
-- Ground radar does not reach everywhere. In Iraq and Iran, for example, satellites and the
-  forecast model fill in, which is less exact.
+- Ground radar does not reach everywhere, and a country's radars can stop arriving. The Radar map is
+  darker there. The Rain overlay of the Satellite map has rain everywhere, but it is an estimate.
 - Live pictures of the Americas can be one to two hours old.
 - Asia and the Indian Ocean have infrared clouds over a still map, not photographs.
 - "Dust possible" and air quality in the city card are rough model estimates. Around Erbil and Kirkuk

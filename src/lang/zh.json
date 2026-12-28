@@ -184,7 +184,6 @@
   "satellite and model": "卫星和模型",
   "ground radar": "地面雷达",
   "NASA satellites": "NASA 卫星",
-  "satellite and model, no usable radar here": "卫星和模型,此处无可用雷达",
   "Storm / very tall cloud": "风暴 / 极高的云",
   "High cloud (ice)": "高云(冰)",
   "Mid-level cloud": "中云",
@@ -199,12 +198,15 @@
   "Location was not shared": "未共享位置",
   "The map could not start": "地图无法启动",
   "About Zamin Earth": "关于 Zamin Earth",
-  "Other forecasts": "其他预报"
+  "Other forecasts": "其他预报",
+  "Rain (satellites and model)": "降雨（卫星和模型）",
+  "Darker: no radar here": "较暗处：没有雷达",
+  "The radar service is not answering": "雷达服务没有响应"
  },
  "about": [
   "每 10 分钟拼接五颗气象卫星。欧洲、非洲和美洲白天是照片;亚洲和印度洋是固定地图上的红外云图。美洲的图像可能是一两小时前的。",
   "是每个地点每天一张清晰的 NASA 照片。",
-  "是地面雷达每 10 分钟测得的雨和雪,覆盖两小时。雷达到不了的地方由 EUMETSAT 卫星和模型补充。更早的时间来自 NASA 卫星。",
+  "只显示地面雷达测到的雨和雪，每10分钟一次，共两小时。较暗的地区没有可用的雷达，例如伊拉克和伊朗的大部分地区。要查看那里的降雨，请打开卫星地图，并在地图图层中开启降雨：它结合卫星和欧洲模型，不使用雷达。点击地图可查看强度和云的类型。",
   "使用欧洲模型(ECMWF),不含雷达。过去的时间用卫星校正,未来的时间只是预报。",
   "来自加拿大 15 公里全球模型,预报十天。",
   "显示这些地图所用的九颗卫星,以及黄色的空间站(ISS)。点击可查看用途、高度和速度。ISS 有通过 YouTube 播放的 NASA 直播。",

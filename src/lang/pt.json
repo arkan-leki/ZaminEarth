@@ -184,7 +184,6 @@
   "satellite and model": "satélite e modelo",
   "ground radar": "radar em terra",
   "NASA satellites": "satélites da NASA",
-  "satellite and model, no usable radar here": "satélite e modelo, sem radar útil aqui",
   "Storm / very tall cloud": "Tempestade / nuvem muito alta",
   "High cloud (ice)": "Nuvens altas (gelo)",
   "Mid-level cloud": "Nuvens médias",
@@ -199,12 +198,15 @@
   "Location was not shared": "A localização não foi compartilhada",
   "The map could not start": "O mapa não pôde iniciar",
   "About Zamin Earth": "Sobre o Zamin Earth",
-  "Other forecasts": "Outras previsões"
+  "Other forecasts": "Outras previsões",
+  "Rain (satellites and model)": "Chuva (satélites e modelo)",
+  "Darker: no radar here": "Mais escuro: sem radar aqui",
+  "The radar service is not answering": "O serviço de radar não responde"
  },
  "about": [
   "junta cinco satélites meteorológicos a cada 10 minutos. Europa, África e Américas são fotografias de dia; Ásia e oceano Índico são nuvens em infravermelho sobre um mapa fixo. As imagens das Américas podem ter uma a duas horas.",
   "é uma foto nítida da NASA de cada lugar por dia.",
-  "é chuva e neve medidas por radares em terra a cada 10 minutos, por duas horas. Onde o radar não chega, os satélites da EUMETSAT e o modelo completam. As horas anteriores vêm de satélites da NASA.",
+  "é chuva e neve medidas só por radares terrestres, a cada 10 minutos durante duas horas. Nas áreas mais escuras não há radar a funcionar, como em quase todo o Iraque e Irã. Para ver a chuva ali, abra Satélite e ative Chuva nas camadas do mapa: ela junta satélites e o modelo europeu, sem radar. Clique no mapa para ver a intensidade e o tipo de nuvem.",
   "usa o modelo europeu (ECMWF), sem radar. As horas passadas são corrigidas com satélites; as próximas são só previsão.",
   "vêm do modelo mundial canadense de 15 km, para dez dias.",
   "mostra os nove satélites destes mapas e a estação espacial (ISS) em amarelo. Toque em um para ver função, altura e velocidade. A ISS tem vídeo ao vivo da NASA pelo YouTube.",
