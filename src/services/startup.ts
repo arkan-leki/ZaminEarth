@@ -21,3 +21,17 @@ export function askEarly(): void {
   const ask = map === 'live' ? () => (early = askNewestLive()) : map === 'radar' ? rainReady : map === 'precipitation' ? newestRun : map in FIELDS ? forecastTimes : null;
   ask?.().catch(() => {}); // whoever needs the answer reports the failure
 }
+
+/** `sw.js` lets the app be installed and open without a connection, and shows the alerts. */
+export const worker = () => navigator.serviceWorker?.register(new URL('sw.js', document.baseURI));
+
+/**
+ * A new worker, on the first visit or after an update, holds only the files named in it. The language
+ * was loaded before it took over, so it is asked for again and the worker keeps it.
+ */
+export function keepLoaded(): void {
+  const assets = new URL('assets/', document.baseURI).href;
+  navigator.serviceWorker?.addEventListener('controllerchange', () => {
+    for (const { name } of performance.getEntriesByType('resource')) if (name.startsWith(assets)) fetch(name).catch(() => {});
+  });
+}

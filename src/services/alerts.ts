@@ -1,6 +1,7 @@
 import { t, weekdayText } from './i18n';
 import { Settings, convert } from './maps';
 import type { Place } from './places';
+import { worker } from './startup';
 import { Storm, closestPass } from './storms';
 
 /**
@@ -141,7 +142,6 @@ export function newWarnings(outlooks: Map<string, Outlook>): Array<{ id: string;
   return fresh;
 }
 
-const worker = () => navigator.serviceWorker?.register(new URL('sw.js', document.baseURI));
 /** Asks for permission to show notifications. False means alerts will only show inside the page. */
 export async function allowNotifications(): Promise<boolean> {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) return false;

@@ -1,13 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {readdirSync, readFileSync, writeFileSync} from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+
+/** Writes the names of the built files and the map data into sw.js. Languages are left out: each is kept once it is used. */
+const filesForWorker = (): Plugin => ({
+  name: 'files-for-worker',
+  apply: 'build',
+  writeBundle({dir}, bundle) {
+    const files = Object.values(bundle)
+      .filter((file) => /\.(m?js|css)$/.test(file.fileName) && !(file.type === 'chunk' && file.facadeModuleId?.includes('/src/lang/')))
+      .map((file) => file.fileName)
+      .concat(readdirSync(path.join(dir!, 'data')).map((name) => `data/${name}`));
+    const worker = path.join(dir!, 'sw.js');
+    const code = readFileSync(worker, 'utf8');
+    const filled = code.replace('const FILES = [];', `const FILES = ${JSON.stringify(files)};`);
+    if (filled === code) this.error('sw.js has no empty FILES list to fill');
+    writeFileSync(worker, filled);
+  },
+});
 
 export default defineConfig(() => {
   return {
     // Relative base so the built app works from any subpath (e.g. GitHub Pages).
     base: './',
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), filesForWorker()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

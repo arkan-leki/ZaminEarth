@@ -71,6 +71,8 @@ humidity, dew point and wet bulb.
   Orbit records from CelesTrak; the video plays from YouTube, only when asked for.
 - **Measure** a distance or an area.
 - **Settings:** language, time zone, clock, units, animation speed, flat map or globe.
+- **Install it** as an app: in Chrome or Edge with the install button in the address bar or menu, on iPhone and iPad with
+  Share, then Add to Home Screen. It opens without a connection, but the weather needs one.
 - **Links:** the address holds the place and map, for example
   `#view=36.2,44,6z/map=radar` (latitude, longitude, zoom).
 
@@ -140,7 +142,8 @@ radar pictures are sorted into rain, cloud, fog and dust in background workers.
 | `src/services/forecast.ts` | Wind, temperature, humidity, pressure |
 | `src/services/orbits.ts` | Satellite positions and paths |
 | `src/services/storms.ts` | Tropical storms: tracks, strength, forecasts (GDACS) |
-| `src/services/alerts.ts`, `public/sw.js` | Saved places, their warnings and notifications |
+| `src/services/alerts.ts` | Saved places, their warnings and notifications |
+| `public/sw.js`, `manifest.webmanifest` | Installing, opening without a connection, showing notifications |
 | `src/services/sight.ts`, `airports.ts` | How far one can see; airports and their reports |
 | `src/services/conditions.ts` | What it is like at a tapped place |
 | `src/services/airQuality.ts` | Air quality and possible dust |
