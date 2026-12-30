@@ -12,8 +12,10 @@ export interface City extends Place {
   pop: number;
   /** The Arabic name, where known, for searching in any language. The other languages have theirs in `src/lang`. */
   ar?: string;
+  /** A town brings its names in the other languages with it. */
+  own?: Partial<Record<Lang, string>>;
 }
-export const cityName = (city: City, lang: Lang): string => (lang === 'ar' ? city.ar : cityIn(lang, city.name, city.lat)) ?? city.name;
+export const cityName = (city: City, lang: Lang): string => (city.own ? city.own[lang] : lang === 'ar' ? city.ar : cityIn(lang, city.name, city.lat)) ?? city.name;
 
 let cities: Promise<City[]> | null = null;
 export function loadCities(): Promise<City[]> {
@@ -42,6 +44,42 @@ async function readCities(): Promise<City[]> {
     return !same || Math.abs(same.lon - c.lon) + Math.abs(same.lat - c.lat) > 1;
   });
   return [...worldwide, ...extra].sort((a, b) => b.pop - a.pop);
+}
+
+/** The towns that `loadCities` leaves out, in a file for each square of 10°: name, longitude, latitude, people, other names. */
+type Town = [name: string, lon: number, lat: number, pop: number, own?: Partial<Record<Lang, string>>];
+const SQUARES = import.meta.glob<Town[]>('../towns/*.json', { import: 'default' });
+/** Farther out than this map zoom, the cities alone fill the map. */
+export const TOWNS_FROM = 5;
+const squares = new Map<string, Promise<City[]>>();
+let inView: { files: string; towns: Promise<City[]> } | null = null;
+
+/** Towns of the squares that these bounds touch; only those are downloaded. The same squares give the same list. */
+export function loadTowns(west: number, south: number, east: number, north: number): Promise<City[]> {
+  const files = new Set<string>();
+  for (let x = Math.floor((west + 180) / 10); x <= Math.floor((east + 180) / 10); x++)
+    for (let y = Math.floor((south + 90) / 10); y <= Math.floor((north + 90) / 10); y++) {
+      const file = `../towns/${((x % 36) + 36) % 36}-${y}.json`;
+      if (file in SQUARES) files.add(file); // none for the open sea
+    }
+  const key = [...files].join();
+  if (inView?.files !== key) inView = { files: key, towns: Promise.all([...files].map(readSquare)).then((all) => all.flat()) };
+  return inView.towns;
+}
+function readSquare(file: string): Promise<City[]> {
+  let square = squares.get(file);
+  if (!square) {
+    square = SQUARES[file]()
+      .then((towns) => towns.map(([name, lon, lat, pop, own = {}]) => ({ name, lon, lat, pop, own })))
+      .catch((err) => {
+        console.warn('[map] town names unavailable:', err);
+        squares.delete(file); // asked for again after the next move
+        inView = null;
+        return [];
+      });
+    squares.set(file, square);
+  }
+  return square;
 }
 
 /** Spellings that differ only by keyboard or by marks count as the same. */

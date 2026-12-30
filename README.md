@@ -152,6 +152,7 @@ radar pictures are sorted into rain, cloud, fog and dust in background workers.
 | `src/components/StationVideo.tsx` | Live video from the space station; the stream addresses are at the top |
 | `src/services/places.ts`, `i18n.ts` | Cities, search, languages |
 | `src/lang/` | The texts and city names of each language |
+| `src/towns/` | Towns above 15,000 people, one file for each 10° square, downloaded when the map is close to it |
 | `public/data/` | Coastlines, borders, place names |
 
 ## Limits
@@ -186,7 +187,7 @@ open `http://localhost:3000/?view=legacy`. It needs a strong graphics card.
 - **Airports:** [OurAirports](https://ourairports.com/data/) (public domain)
 - **Map:** Esri, Maxar, Natural Earth; borders and coasts close up © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, © [OpenMapTiles](https://www.openmaptiles.org/), served by [OpenFreeMap](https://openfreemap.org/)
-- **Place names:** Natural Earth, Wikidata (CC0)
+- **Place names:** Natural Earth, [GeoNames](https://www.geonames.org/) (CC BY 4.0), Wikidata (CC0)
 - **Kurdistan Region of Iraq:** © OpenStreetMap contributors, with districts from OCHA (CC BY 3.0 IGO)
 
 ## License

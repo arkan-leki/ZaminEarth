@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre cannot find its worker by itself once bundled. Ship the file as it is: minifying it a second
@@ -16,7 +16,7 @@ import { FAR, SIGHT, sightStep, sightText } from '../services/sight';
 import { KINDS, darkness } from '../services/radarClassify';
 import { RADAR_BOUNDS, RADAR_MAX_ZOOM, RadarLayer, isSharp, prepareCover, prepareLive, radarTileUrl, registerRadarTiles } from '../services/radarTiles';
 import { RainSource, imergAt, radarAt, rainReady } from '../services/rainTiles';
-import { City, Place, cityName, dataUrl, loadCities } from '../services/places';
+import { City, Place, TOWNS_FROM, cityName, dataUrl, loadCities, loadTowns } from '../services/places';
 import { Lang, direction, isRtl, mapLang, t as tr, weekdayText } from '../services/i18n';
 import { STORM_COLOURS, Storm, StormPoint, stormShapes } from '../services/storms';
 import type { Orbiter } from '../services/orbits';
@@ -515,6 +515,9 @@ export const WeatherMap: React.FC<Props> = (props) => {
   const [moved, setMoved] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [cities, setCities] = useState<City[]>([]);
+  /** Those in view, when close enough. */
+  const [towns, setTowns] = useState<City[]>([]);
+  const named = useMemo(() => [...cities, ...towns].sort((a, b) => b.pop - a.pop), [cities, towns]);
   const slots = useRef<Record<'ground' | 'night' | 'shade' | 'cover' | 'beyond' | 'weather' | 'rain' | 'underRain' | 'snow' | 'fog' | 'fires', LayerSlot> | null>(null);
   const points = useRef<LonLat[]>([]);
   /** The satellite whose details are open. */
@@ -626,8 +629,22 @@ export const WeatherMap: React.FC<Props> = (props) => {
   }, []);
 
   useEffect(() => {
-    if (map) setData(map, 'cities', collection(cities.map((c) => feature('Point', [c.lon, c.lat], { name: cityName(c, mapLang(settings.lang)), pop: c.pop }))));
-  }, [map, cities, settings.lang]);
+    if (!map) return;
+    if (map.getZoom() < TOWNS_FROM) {
+      setTowns((old) => (old.length ? [] : old));
+      return;
+    }
+    let current = true;
+    const view = map.getBounds();
+    loadTowns(view.getWest(), view.getSouth(), view.getEast(), view.getNorth()).then((found) => current && setTowns(found));
+    return () => {
+      current = false;
+    };
+  }, [map, moved]);
+
+  useEffect(() => {
+    if (map) setData(map, 'cities', collection(named.map((c) => feature('Point', [c.lon, c.lat], { name: cityName(c, mapLang(settings.lang)), pop: c.pop }))));
+  }, [map, named, settings.lang]);
 
   useEffect(() => {
     if (!map) return;
@@ -929,7 +946,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
     const taken: Array<{ x: number; y: number }> = [];
     const out: unknown[] = [];
     // Largest cities first; one is left out when it would touch a tag already placed.
-    for (const city of cities) {
+    for (const city of named) {
       if (taken.length >= 70) break;
       const at = map.project([city.lon, city.lat]);
       const x = map.getBounds().getWest() > city.lon ? map.project([city.lon + 360, city.lat]).x : at.x;
@@ -950,7 +967,7 @@ export const WeatherMap: React.FC<Props> = (props) => {
       out.push(feature('Point', [city.lon, city.lat], { name: cityName(city, mapLang(settings.lang)), pill }));
     }
     setData(map, 'values', collection(out));
-  }, [map, showValues, shownField, cities, moved, settings]);
+  }, [map, showValues, shownField, named, moved, settings]);
 
   const boundary = overlays.has('night') ? (mode === 'hd' ? null : time) : null;
   useEffect(() => {

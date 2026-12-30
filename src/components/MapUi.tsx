@@ -330,7 +330,7 @@ export const AboutPanel: React.FC = () => (
   <Side title="About Zamin Earth">
     <div className="px-2 pb-2 text-[13px] leading-relaxed text-white/85 space-y-2.5">
       {ABOUT.map(([name, text], n) => <p key={name}><b>{t(name)}</b> {aboutText(n, text)}</p>)}
-      <p dir="ltr" className="text-white/60">Data: EUMETSAT, NASA GIBS, NOAA, JMA, Environment and Climate Change Canada, ECMWF, Copernicus Atmosphere Monitoring Service (CAMS), RainViewer, Open-Meteo, airport reports from Iowa State University (IEM), airports from OurAirports, GDACS. Map: Esri, Maxar, Natural Earth, © OpenStreetMap contributors (OpenMapTiles, OpenFreeMap). Place names: Natural Earth, Wikidata. Kurdistan Region: OpenStreetMap, OCHA (CC BY 3.0 IGO).</p>
+      <p dir="ltr" className="text-white/60">Data: EUMETSAT, NASA GIBS, NOAA, JMA, Environment and Climate Change Canada, ECMWF, Copernicus Atmosphere Monitoring Service (CAMS), RainViewer, Open-Meteo, airport reports from Iowa State University (IEM), airports from OurAirports, GDACS. Map: Esri, Maxar, Natural Earth, © OpenStreetMap contributors (OpenMapTiles, OpenFreeMap). Place names: Natural Earth, GeoNames (CC BY 4.0), Wikidata. Kurdistan Region: OpenStreetMap, OCHA (CC BY 3.0 IGO).</p>
     </div>
   </Side>
 );
